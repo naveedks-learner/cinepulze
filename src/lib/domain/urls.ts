@@ -33,3 +33,7 @@ export function parseYouTubeId(input: string): string | null {
   }
   return id && YT_ID.test(id) ? id : null;
 }
+
+export function canonicalYouTubeUrl(id: string): string {
+  return `https://www.youtube.com/watch?v=${id}`;
+}

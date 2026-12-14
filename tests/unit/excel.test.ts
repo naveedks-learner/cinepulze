@@ -26,7 +26,7 @@ describe('parseMovieWorkbook', () => {
     expect(m.runtimeMinutes).toBe(142);
     expect(m.cast).toEqual([{ name: 'Rashmika Mandanna', role: 'Eetha' }, { name: 'Someone Else' }]);
     expect(m.ratings?.[0]).toMatchObject({ source: 'BookMyShow', score: 9.4, scale: 10, voteCount: 53900 });
-    expect(m.videos?.[0]?.youtubeUrl).toBe('https://youtu.be/dQw4w9WgXcQ');
+    expect(m.videos?.[0]?.youtubeUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ'); // canonicalised
     expect(m.watchOptions?.[0]).toMatchObject({ kind: 'ott', platform: 'Prime Video', availableFrom: '2027-02-01' });
     expect([...r.parsed.sectionsWithRows].sort()).toEqual(['ratings', 'videos', 'watchOptions']);
   });

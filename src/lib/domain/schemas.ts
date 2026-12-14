@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { MovieInput } from './types';
-import { parseYouTubeId, safeHttpUrl } from './urls';
+import { canonicalYouTubeUrl, parseYouTubeId, safeHttpUrl } from './urls';
 
 const MAX_TEXT = 200;
 
@@ -28,7 +28,10 @@ export const RatingInputSchema = z
 export const VideoInputSchema = z.object({
   type: z.enum(['trailer', 'teaser', 'song', 'other']),
   label: shortText.min(1, 'Label is required'),
-  youtubeUrl: z.string().refine((s) => parseYouTubeId(s) !== null, 'Must be a YouTube video link'),
+  youtubeUrl: z
+    .string()
+    .refine((s) => parseYouTubeId(s) !== null, 'Must be a YouTube video link')
+    .transform((s) => canonicalYouTubeUrl(parseYouTubeId(s)!)),
 });
 
 export const WatchOptionInputSchema = z.object({
