@@ -20,17 +20,17 @@
   "env": {
     "test": {
       "name": "cinepulze-test",
-      "vars": { "ENVIRONMENT": "test", "SITE_URL": "https://cinepulze-test.REPLACE_WITH_SUBDOMAIN.workers.dev" },
+      "vars": { "ENVIRONMENT": "test", "SITE_URL": "https://cinepulze-test.naveed-ks.workers.dev" },
       "d1_databases": [
-        { "binding": "DB", "database_name": "cinepulze-test", "database_id": "REPLACE_WITH_TEST_D1_ID", "migrations_dir": "migrations" }
+        { "binding": "DB", "database_name": "cinepulze-test", "database_id": "cafd1a8a-d74d-4a19-b97c-24a2119c35c7", "migrations_dir": "migrations" }
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cinepulze-media-test" }]
     },
     "production": {
       "name": "cinepulze",
-      "vars": { "ENVIRONMENT": "production", "SITE_URL": "https://cinepulze.REPLACE_WITH_SUBDOMAIN.workers.dev" },
+      "vars": { "ENVIRONMENT": "production", "SITE_URL": "https://cinepulze.naveed-ks.workers.dev" },
       "d1_databases": [
-        { "binding": "DB", "database_name": "cinepulze-prod", "database_id": "REPLACE_WITH_PROD_D1_ID", "migrations_dir": "migrations" }
+        { "binding": "DB", "database_name": "cinepulze-prod", "database_id": "23bc3dad-24b2-4d72-9e18-7f1f93547b5a", "migrations_dir": "migrations" }
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cinepulze-media-prod" }]
     }
