@@ -1,0 +1,143 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import YouTubeLite from '../../components/YouTubeLite.astro';
+import Gallery from '../../components/Gallery.astro';
+import { getMovieBySlug } from '../../lib/db/movies';
+import { formatCount, formatScore, imageFor, imageUrl, todayIST } from '../../lib/home';
+import { cacheControl } from '../../lib/http/cache';
+
+const preview = Astro.url.searchParams.get('preview') === '1' && !!Astro.locals.user;
+const movie = await getMovieBySlug(env.DB, Astro.params.slug ?? '', { publishedOnly: !preview });
+if (!movie) return Astro.rewrite('/404');
+cacheControl(Astro.response.headers, { private: preview });
+
+const backdrop = imageFor(movie, ['banner', 'hero']);
+const poster = imageFor(movie, ['poster', 'hero', 'banner', 'gallery']);
+const gallery = movie.images.filter((i) => i.role === 'gallery');
+const tickets = movie.watchOptions.filter((w) => w.kind === 'theatre_tickets');
+const ott = movie.watchOptions.filter((w) => w.kind === 'ott');
+const today = todayIST();
+const year = movie.releaseDate?.slice(0, 4);
+const releaseText = movie.releaseDate
+  ? new Date(`${movie.releaseDate}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  : null;
+const runtime = movie.runtimeMinutes ? `${Math.floor(movie.runtimeMinutes / 60)}h ${movie.runtimeMinutes % 60}m` : null;
+const crew = [
+  ['Director', movie.director], ['Producer', movie.producer], ['Music', movie.musicDirector], ['Production', movie.productionHouse],
+].filter((x): x is [string, string] => !!x[1]);
+const description = (movie.synopsis ?? `${movie.title} — ratings, trailers, tickets and where to watch.`).slice(0, 160);
+const site = env.SITE_URL.replace(/\/$/, '');
+const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+const rated = movie.ratings.find((r) => r.voteCount);
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Movie',
+  name: movie.title,
+  url: `${site}/movie/${movie.slug}`,
+  ...(poster ? { image: `${site}${imageUrl(poster)}` } : {}),
+  ...(movie.releaseDate ? { datePublished: movie.releaseDate } : {}),
+  ...(movie.synopsis ? { description: movie.synopsis } : {}),
+  ...(movie.director ? { director: { '@type': 'Person', name: movie.director } } : {}),
+  ...(movie.cast.length ? { actor: movie.cast.slice(0, 15).map((c) => ({ '@type': 'Person', name: c.name })) } : {}),
+  ...(movie.genres.length ? { genre: movie.genres } : {}),
+  ...(movie.languages.length ? { inLanguage: movie.languages } : {}),
+  ...(rated ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: rated.score, bestRating: rated.scale, ratingCount: rated.voteCount } } : {}),
+};
+const ldJson = JSON.stringify(ld).replace(/</g, '\\u003c');
+---
+<PublicLayout title={year ? `${movie.title} (${year})` : movie.title} description={description} image={poster ? imageUrl(poster) : undefined}
+  canonicalPath={`/movie/${movie.slug}`} preview={preview}>
+  <script type="application/ld+json" slot="head" is:inline set:html={ldJson} />
+
+  <section class="movie-hero">
+    {backdrop
+      ? <img class="backdrop" src={imageUrl(backdrop)} alt="" width="1600" height="600" fetchpriority="high" />
+      : <div class="backdrop empty" />}
+  </section>
+  <div class="movie-head">
+    <div class="poster">{poster && <img src={imageUrl(poster)} alt={poster.altText || `${movie.title} poster`} width="440" height="660" />}</div>
+    <div>
+      <h1>{movie.title}</h1>
+      {movie.alternateTitles.length > 0 && <p class="alt">{movie.alternateTitles.join(' · ')}</p>}
+      <div class="meta">
+        {movie.certificate && <span class="pill">{movie.certificate}</span>}
+        {runtime && <span>{runtime}</span>}
+        {movie.genres.length > 0 && <span>{movie.genres.join(', ')}</span>}
+        {releaseText && <span>{movie.releaseDate! > today ? `Releasing ${releaseText}` : `Released ${releaseText}`}</span>}
+      </div>
+      <div class="meta">{movie.languages.map((l) => <span class="pill">{l}</span>)}</div>
+      {tickets.length > 0 && (
+        <div class="actions">
+          {tickets.map((t) => <a class="cta" href={t.url} target="_blank" rel="noopener noreferrer">🎟 Book tickets on {t.platform}</a>)}
+        </div>
+      )}
+    </div>
+  </div>
+
+  {movie.ratings.length > 0 && (
+    <section aria-labelledby="ratings-h">
+      <div class="section-head"><h2 id="ratings-h">Ratings</h2></div>
+      <div class="ratings">
+        {movie.ratings.map((r) => {
+          const inner = (
+            <>
+              <div class="src">{r.source}</div>
+              <div class="score"><span class="star" aria-hidden="true">★</span> {formatScore(r)}</div>
+              {r.voteCount !== undefined && <div class="src">{formatCount(r.voteCount)}+ votes</div>}
+            </>
+          );
+          return r.url
+            ? <a class="rating-card" href={r.url} target="_blank" rel="noopener noreferrer">{inner}</a>
+            : <div class="rating-card">{inner}</div>;
+        })}
+      </div>
+    </section>
+  )}
+
+  {ott.length > 0 && (
+    <section aria-labelledby="watch-h">
+      <div class="section-head"><h2 id="watch-h">Where to watch</h2></div>
+      <div class="watch">
+        {ott.map((w) => (
+          <a href={w.url} target="_blank" rel="noopener noreferrer">
+            <strong>{w.platform}</strong>
+            <span class="when">{w.availableFrom && w.availableFrom > today ? `Streaming from ${fmtDate(w.availableFrom)}` : 'Streaming now'}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {movie.videos.length > 0 && (
+    <section aria-labelledby="videos-h">
+      <div class="section-head"><h2 id="videos-h">Trailers &amp; videos</h2></div>
+      <div class="videos">{movie.videos.map((v) => <YouTubeLite id={v.youtubeId} label={v.label} />)}</div>
+    </section>
+  )}
+
+  {movie.synopsis && (
+    <section aria-labelledby="about-h">
+      <div class="section-head"><h2 id="about-h">About the movie</h2></div>
+      <p class="synopsis">{movie.synopsis}</p>
+    </section>
+  )}
+
+  {(movie.cast.length > 0 || crew.length > 0) && (
+    <section aria-labelledby="cast-h">
+      <div class="section-head"><h2 id="cast-h">Cast &amp; crew</h2></div>
+      <div class="people">
+        {movie.cast.map((c) => <div><strong>{c.name}</strong>{c.role && <div class="role">as {c.role}</div>}</div>)}
+        {crew.map(([role, name]) => <div><strong>{name}</strong><div class="role">{role}</div></div>)}
+      </div>
+    </section>
+  )}
+
+  {gallery.length > 0 && (
+    <section aria-labelledby="gallery-h">
+      <div class="section-head"><h2 id="gallery-h">Gallery</h2></div>
+      <Gallery images={gallery} title={movie.title} />
+    </section>
+  )}
+</PublicLayout>

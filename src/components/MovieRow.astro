@@ -1,0 +1,16 @@
+---
+import type { HomeRow } from '../lib/home';
+import MovieCard from './MovieCard.astro';
+interface Props { row: HomeRow; first?: boolean }
+const { row, first = false } = Astro.props;
+const id = `row-${row.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+---
+<section aria-labelledby={id}>
+  <div class="section-head">
+    <h2 id={id}>{row.title}</h2>
+    <a href="/movies">See All ›</a>
+  </div>
+  <div class="row">
+    {row.movies.map((m, i) => <MovieCard movie={m} eager={first && i < 5} />)}
+  </div>
+</section>

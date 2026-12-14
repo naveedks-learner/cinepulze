@@ -1,0 +1,33 @@
+---
+import type { MovieImage } from '../lib/domain/types';
+import { imageUrl } from '../lib/home';
+interface Props { images: MovieImage[]; title: string }
+const { images, title } = Astro.props;
+---
+<div class="gallery">
+  {images.map((img, i) => (
+    <button type="button" data-lightbox={imageUrl(img)} aria-label={`Open image ${i + 1} of ${images.length}`}>
+      <img src={imageUrl(img)} alt={img.altText || `${title} still ${i + 1}`} loading="lazy" decoding="async" width="440" height="275" />
+    </button>
+  ))}
+</div>
+<dialog class="lightbox" data-lightbox-dialog aria-label="Image viewer">
+  <button class="close" type="button" aria-label="Close" data-close>✕</button>
+  <img alt="" data-lightbox-img />
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox-dialog]');
+  const img = document.querySelector<HTMLImageElement>('[data-lightbox-img]');
+  if (dialog && img) {
+    document.querySelectorAll<HTMLButtonElement>('[data-lightbox]').forEach((b) =>
+      b.addEventListener('click', () => {
+        img.src = b.dataset.lightbox ?? '';
+        img.alt = b.querySelector('img')?.alt ?? '';
+        dialog.showModal();
+      }),
+    );
+    dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  }
+</script>

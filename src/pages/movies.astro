@@ -1,0 +1,45 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import MovieCard from '../components/MovieCard.astro';
+import { listPublished, publishedFacets } from '../lib/db/movies';
+import { isLive, livePlacements } from '../lib/db/placements';
+import type { CardMovie } from '../lib/home';
+import { cacheControl } from '../lib/http/cache';
+
+const lang = (Astro.url.searchParams.get('lang') ?? '').slice(0, 50).trim();
+const genre = (Astro.url.searchParams.get('genre') ?? '').slice(0, 50).trim();
+const now = new Date();
+const [movies, facets, live] = await Promise.all([
+  listPublished(env.DB, { lang: lang || undefined, genre: genre || undefined, limit: 300 }),
+  publishedFacets(env.DB),
+  livePlacements(env.DB, now),
+]);
+const promoted = new Set(live.filter((p) => p.type === 'promoted' && isLive(p, now)).map((p) => p.movieId));
+const cards: CardMovie[] = movies.map((m) => ({ ...m, promoted: promoted.has(m.id) }))
+  .sort((a, b) => Number(b.promoted) - Number(a.promoted) || (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
+const heading = [lang, genre].filter(Boolean).join(' · ') || 'All movies';
+cacheControl(Astro.response.headers);
+---
+<PublicLayout title={heading} canonicalPath="/movies" noindex={!!(lang || genre)}>
+  <h1>{heading}</h1>
+  <form class="filters" method="get" action="/movies">
+    <label>Language
+      <select name="lang">
+        <option value="">All languages</option>
+        {facets.languages.map((l) => <option value={l} selected={l.toLowerCase() === lang.toLowerCase()}>{l}</option>)}
+      </select>
+    </label>
+    <label>Genre
+      <select name="genre">
+        <option value="">All genres</option>
+        {facets.genres.map((g) => <option value={g} selected={g.toLowerCase() === genre.toLowerCase()}>{g}</option>)}
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+    {(lang || genre) && <a href="/movies">Clear</a>}
+  </form>
+  {cards.length === 0
+    ? <p class="empty">No movies match these filters yet.</p>
+    : <div class="grid">{cards.map((m) => <MovieCard movie={m} />)}</div>}
+</PublicLayout>

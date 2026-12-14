@@ -1,0 +1,12 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+Astro.response.status = 404;
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<PublicLayout title="Page not found" noindex>
+  <div class="empty">
+    <h1>We couldn't find that page</h1>
+    <p>The movie may have been removed or the link is wrong.</p>
+    <p><a href="/">Back to home</a> · <a href="/movies">Browse all movies</a></p>
+  </div>
+</PublicLayout>

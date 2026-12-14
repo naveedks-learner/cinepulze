@@ -1,0 +1,31 @@
+---
+interface Props { id: string; label: string }
+const { id, label } = Astro.props;
+---
+<div>
+  <button class="yt" type="button" data-yt-id={id} aria-label={`Play video: ${label}`}>
+    <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" />
+    <span class="play" aria-hidden="true">▶</span>
+  </button>
+  <p class="video-label">{label}</p>
+</div>
+
+<script>
+  // Click-to-play: no YouTube iframe (or tracking) is loaded until the visitor asks for it.
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-yt-id]');
+    if (!btn) return;
+    const id = btn.dataset.ytId ?? '';
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    iframe.title = btn.getAttribute('aria-label') ?? 'Video';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    const wrap = document.createElement('div');
+    wrap.className = 'yt';
+    wrap.appendChild(iframe);
+    btn.replaceWith(wrap);
+  });
+</script>

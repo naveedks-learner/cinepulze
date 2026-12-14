@@ -1,0 +1,20 @@
+---
+import type { CardMovie } from '../lib/home';
+import { imageFor, imageUrl, primaryRating } from '../lib/home';
+import RatingBadge from './RatingBadge.astro';
+interface Props { movie: CardMovie; eager?: boolean }
+const { movie, eager = false } = Astro.props;
+const poster = imageFor(movie, ['poster', 'hero', 'banner', 'gallery']);
+const sub = [movie.languages.slice(0, 2).join(', '), movie.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+---
+<a class="card" href={`/movie/${movie.slug}`}>
+  <div class="poster">
+    {poster
+      ? <img src={imageUrl(poster)} alt={poster.altText || `${movie.title} poster`} loading={eager ? 'eager' : 'lazy'} decoding="async" width="400" height="600" />
+      : <div class="no-poster">{movie.title}</div>}
+    {movie.promoted && <span class="ribbon">PROMOTED</span>}
+    <RatingBadge rating={primaryRating(movie)} />
+  </div>
+  <h3>{movie.title}</h3>
+  {sub && <p class="sub">{sub}</p>}
+</a>

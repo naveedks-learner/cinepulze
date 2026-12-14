@@ -1,0 +1,16 @@
+---
+const q = Astro.url.pathname === '/search' ? (Astro.url.searchParams.get('q') ?? '') : '';
+---
+<header class="site-header">
+  <div class="inner">
+    <a class="logo" href="/" aria-label="CinePulze home"><img src="/logo.png" alt="CinePulze" width="128" height="34" /></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/movies">Movies</a>
+    </nav>
+    <form class="search" action="/search" method="get" role="search">
+      <label for="site-search" class="visually-hidden">Search movies</label>
+      <input id="site-search" type="search" name="q" value={q} placeholder="Search movies, cast, languages…" maxlength="100" />
+      <button type="submit" aria-label="Search">⌕</button>
+    </form>
+  </div>
+</header>

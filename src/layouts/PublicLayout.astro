@@ -1,0 +1,50 @@
+---
+import '../styles/theme.css';
+import '../styles/public.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { env } from 'cloudflare:workers';
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  preview?: boolean;
+}
+const { title, description = 'CinePulze — ratings, trailers, tickets and where to stream, all in one place.', image, canonicalPath, noindex, preview } = Astro.props;
+const site = env.SITE_URL.replace(/\/$/, '');
+const canonical = `${site}${canonicalPath ?? Astro.url.pathname}`;
+const ogImage = image ? `${site}${image}` : `${site}/logo.png`;
+const fullTitle = title === 'CinePulze' ? title : `${title} | CinePulze`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {(noindex || preview) && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta property="og:site_name" content="CinePulze" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    {preview && <div class="preview-banner">Preview — this page is not public yet</div>}
+    <Header />
+    <main class="page">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

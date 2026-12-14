@@ -1,0 +1,13 @@
+---
+import type { RatingInput } from '../lib/domain/types';
+import { formatCount, formatScore } from '../lib/home';
+interface Props { rating?: RatingInput }
+const { rating } = Astro.props;
+---
+{rating ? (
+  <div class="strip">
+    <span class="star" aria-hidden="true">★</span>
+    <span><span class="visually-hidden">{rating.source} rating </span>{formatScore(rating)}</span>
+    {rating.voteCount !== undefined && <span class="votes">{formatCount(rating.voteCount)}+ votes</span>}
+  </div>
+) : null}

@@ -1,0 +1,55 @@
+---
+import type { CarouselSlide } from '../lib/home';
+interface Props { slides: CarouselSlide[] }
+const { slides } = Astro.props;
+---
+{slides.length > 0 && (
+  <section class="carousel" aria-roledescription="carousel" aria-label="Featured" data-carousel>
+    <div class="track" data-track>
+      {slides.map((s, i) => (
+        <a class="slide" href={s.href} aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}: ${s.alt}`}
+          {...(s.external ? { target: '_blank', rel: 'noopener noreferrer sponsored' } : {})}>
+          <img src={s.imageUrl} alt={s.alt} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} width="1600" height="600" />
+          {s.kind === 'sponsored' && <span class="tag">SPONSORED</span>}
+          <span class="label">{s.alt}</span>
+        </a>
+      ))}
+    </div>
+    {slides.length > 1 && (
+      <>
+        <button class="arrow prev" type="button" aria-label="Previous slide" data-prev>‹</button>
+        <button class="arrow next" type="button" aria-label="Next slide" data-next>›</button>
+        <div class="dots">{slides.map((_, i) => <button type="button" aria-label={`Go to slide ${i + 1}`} data-dot={i} aria-current={i === 0 ? 'true' : 'false'} />)}</div>
+      </>
+    )}
+  </section>
+)}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+    const count = track.children.length;
+    if (count < 2) continue;
+    let index = 0;
+    let paused = false;
+    const go = (i: number) => {
+      index = (i + count) % count;
+      track.scrollTo({ left: index * track.clientWidth });
+    };
+    track.addEventListener('scroll', () => {
+      index = Math.round(track.scrollLeft / track.clientWidth);
+      dots.forEach((d, i) => d.setAttribute('aria-current', String(i === index)));
+    }, { passive: true });
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    root.querySelector('[data-prev]')?.addEventListener('click', () => go(index - 1));
+    root.querySelector('[data-next]')?.addEventListener('click', () => go(index + 1));
+    root.addEventListener('mouseenter', () => (paused = true));
+    root.addEventListener('mouseleave', () => (paused = false));
+    root.addEventListener('focusin', () => (paused = true));
+    root.addEventListener('focusout', () => (paused = false));
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => { if (!paused && !document.hidden) go(index + 1); }, 6000);
+    }
+  }
+</script>

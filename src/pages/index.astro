@@ -1,3 +1,22 @@
 ---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import HeroCarousel from '../components/HeroCarousel.astro';
+import MovieRow from '../components/MovieRow.astro';
+import { listPublished } from '../lib/db/movies';
+import { livePlacements } from '../lib/db/placements';
+import { buildHomeRows, todayIST } from '../lib/home';
+import { cacheControl } from '../lib/http/cache';
+
+const now = new Date();
+const [movies, live] = await Promise.all([listPublished(env.DB, { limit: 300 }), livePlacements(env.DB, now)]);
+const { carousel, rows } = buildHomeRows(movies, live, todayIST(now), now);
+cacheControl(Astro.response.headers);
 ---
-<html lang="en"><head><meta charset="utf-8" /><title>CinePulze</title></head><body><h1>CinePulze</h1></body></html>
+<PublicLayout title="CinePulze" canonicalPath="/">
+  <h1 class="visually-hidden">CinePulze — movie ratings, trailers, tickets and streaming</h1>
+  <HeroCarousel slides={carousel} />
+  {rows.length === 0
+    ? <p class="empty">Movies are coming soon. Check back shortly!</p>
+    : rows.map((row, i) => <MovieRow row={row} first={i === 0} />)}
+</PublicLayout>

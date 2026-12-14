@@ -1,0 +1,21 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { cacheControl } from '../lib/http/cache';
+cacheControl(Astro.response.headers);
+---
+<PublicLayout title="Privacy policy">
+  <article class="prose">
+    <h1>Privacy policy</h1>
+    <p class="muted">Draft — to be reviewed and finalised by CinePulze before launch.</p>
+    <h2>What we collect</h2>
+    <p>CinePulze does not require visitors to create an account. Our hosting provider (Cloudflare) processes standard technical data such as IP address and browser type to deliver and protect the site.</p>
+    <h2>Cookies and advertising</h2>
+    <p>We may show advertising, including Google AdSense. Google and its partners may use cookies to serve ads based on your visits to this and other websites. Visitors in the EEA and UK are asked for consent before personalised ads are shown. You can manage ad personalisation at <a href="https://adssettings.google.com" rel="noopener noreferrer" target="_blank">Google Ads Settings</a>.</p>
+    <h2>Embedded videos</h2>
+    <p>Trailers are embedded from YouTube in privacy-enhanced mode and only load when you press play.</p>
+    <h2>External links</h2>
+    <p>Links to ticketing and streaming services take you to third-party sites with their own privacy policies.</p>
+    <h2>Contact</h2>
+    <p>Questions about this policy: contact CinePulze (contact details to be added).</p>
+  </article>
+</PublicLayout>

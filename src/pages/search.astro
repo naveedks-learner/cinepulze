@@ -1,0 +1,17 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import MovieCard from '../components/MovieCard.astro';
+import { searchMovies } from '../lib/search';
+import { cacheControl } from '../lib/http/cache';
+
+const q = (Astro.url.searchParams.get('q') ?? '').slice(0, 100).trim();
+const results = q ? await searchMovies(env.DB, q, 40) : [];
+cacheControl(Astro.response.headers);
+---
+<PublicLayout title={q ? `Search: ${q}` : 'Search'} noindex>
+  <h1>{q ? <>Results for “{q}”</> : 'Search movies'}</h1>
+  {!q && <p class="muted">Search by title (in any language), cast, director, genre or language.</p>}
+  {q && results.length === 0 && <p class="empty">No movies found for “{q}”. Try another spelling or the English title.</p>}
+  {results.length > 0 && <div class="grid">{results.map((m) => <MovieCard movie={{ ...m, promoted: false }} />)}</div>}
+</PublicLayout>
