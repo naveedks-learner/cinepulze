@@ -39,7 +39,7 @@ export const WatchOptionInputSchema = z.object({
 });
 
 export const MovieInputSchema: z.ZodType<MovieInput> = z.object({
-  title: shortText.min(1, 'Title is required'),
+  title: z.string({ error: 'Title is required' }).trim().max(MAX_TEXT).min(1, 'Title is required'),
   alternateTitles: z.array(shortText.min(1)).max(20),
   languages: z.array(shortText.min(1)).min(1, 'At least one language is required').max(20),
   releaseDate: isoDate.optional(),
