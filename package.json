@@ -13,7 +13,7 @@
     "db:migrate:test": "wrangler d1 migrations apply DB --remote --env test",
     "db:migrate:prod": "wrangler d1 migrations apply DB --remote --env production",
     "make-logo": "node scripts/make-logo.mjs",
-    "types:gen": "wrangler types"
+    "types:gen": "wrangler types --strict-vars=false"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.11",
