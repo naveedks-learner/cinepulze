@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+ACCESS_TEAM_DOMAIN=example.cloudflareaccess.com
+ACCESS_AUD=local-dev
+ROLE_MAP=dev@example.com:developer,karan@example.com:admin

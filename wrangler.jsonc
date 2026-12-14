@@ -1,0 +1,38 @@
+// CinePulze Worker configuration.
+// Top level = local development. `env.test` and `env.production` are deployed.
+// Replace the REPLACE_WITH_* database IDs after creating resources (see README).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cinepulze-local",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "vars": {
+    "ENVIRONMENT": "local",
+    "SITE_URL": "http://localhost:4321"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cinepulze-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cinepulze-media-local" }],
+  "env": {
+    "test": {
+      "name": "cinepulze-test",
+      "vars": { "ENVIRONMENT": "test", "SITE_URL": "https://cinepulze-test.REPLACE_WITH_SUBDOMAIN.workers.dev" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "cinepulze-test", "database_id": "REPLACE_WITH_TEST_D1_ID", "migrations_dir": "migrations" }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cinepulze-media-test" }]
+    },
+    "production": {
+      "name": "cinepulze",
+      "vars": { "ENVIRONMENT": "production", "SITE_URL": "https://cinepulze.REPLACE_WITH_SUBDOMAIN.workers.dev" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "cinepulze-prod", "database_id": "REPLACE_WITH_PROD_D1_ID", "migrations_dir": "migrations" }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cinepulze-media-prod" }]
+    }
+  }
+}

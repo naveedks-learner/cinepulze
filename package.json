@@ -1,0 +1,44 @@
+{
+  "name": "cinepulze",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "astro check",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:test": "wrangler d1 migrations apply DB --remote --env test",
+    "db:migrate:prod": "wrangler d1 migrations apply DB --remote --env production",
+    "make-logo": "node scripts/make-logo.mjs",
+    "types:gen": "wrangler types"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "14.4.11",
+    "@astrojs/react": "^7.1.10",
+    "astro": "^7.5.1",
+    "jose": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "allowScripts": {
+    "workerd@1.20260815.1": true,
+    "workerd@1.20261208.1": true,
+    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true
+  }
+}
