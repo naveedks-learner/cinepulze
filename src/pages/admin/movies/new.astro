@@ -1,6 +1,9 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import ImportWizard from '../../../admin-ui/ImportWizard';
+
+// Defence in depth: the middleware already requires a user for admin routes.
+if (!Astro.locals.user) return new Response('Forbidden', { status: 403 });
 ---
 <AdminLayout title="New movie" current="new">
   <h1>New movie</h1>

@@ -34,7 +34,7 @@ Work on feature branches → PR into `develop` (auto-deploys Test) → PR `devel
 ## One-time Cloudflare setup (per environment)
 
 1. **D1**: `npx wrangler d1 create cinepulze-test` (and `cinepulze-prod`). Copy each `database_id` into `wrangler.jsonc` (`REPLACE_WITH_*`).
-2. **R2**: `npx wrangler r2 bucket create cinepulze-media-test` (and `-prod`).
+2. **R2**: `npx wrangler r2 bucket create cinepulze-media-test` (and `-prod`). Also create the private backup bucket once: `npx wrangler r2 bucket create cinepulze-backups` (never attach a public domain to it), and optionally add a lifecycle rule deleting `d1/` objects after 90 days.
 3. **workers.dev subdomain**: replace `REPLACE_WITH_SUBDOMAIN` in `SITE_URL` values.
 4. **Cloudflare Access** (Zero Trust → Access → Applications → Self-hosted):
    - Before a custom domain exists: protect the **Test** worker entirely (Worker → Settings → Domains & Routes → workers.dev → enable Cloudflare Access). Test is private anyway.
@@ -53,6 +53,7 @@ Work on feature branches → PR into `develop` (auto-deploys Test) → PR `devel
 
 - Repository secrets: `CLOUDFLARE_API_TOKEN` (token with Workers Scripts:Edit, D1:Edit, Workers R2 Storage:Edit, Account Settings:Read), `CLOUDFLARE_ACCOUNT_ID`.
 - GitHub Environments `test` and `production`, each with variable `SITE_URL`. Add required reviewers to `production`.
+- GitHub Environment `backup` with **no** required reviewers (so the weekly job runs unattended) and its own secrets `CLOUDFLARE_API_TOKEN` (scoped to D1:Read + Workers R2 Storage:Edit only) and `CLOUDFLARE_ACCOUNT_ID`.
 - Branch protection on `main` and `develop`: require the CI check to pass.
 
 ## Domain cut-over (later)
@@ -82,7 +83,12 @@ Work on feature branches → PR into `develop` (auto-deploys Test) → PR `devel
 ### Backups and restore
 - **Point-in-time (preferred):** D1 Time Travel keeps 30 days of history.
   `npx wrangler d1 time-travel info DB --env production` then `npx wrangler d1 time-travel restore DB --env production --timestamp <ISO time>`.
-- **Weekly export:** `.github/workflows/backup.yml` exports production D1 every Monday 01:30 IST as a workflow artifact (kept 90 days; also runnable manually from the Actions tab). Restore into a fresh database with `npx wrangler d1 execute <db> --remote --file <backup.sql>`.
+- **Weekly export:** `.github/workflows/backup.yml` exports production D1 every Monday 01:30 IST (also runnable manually from the Actions tab) and uploads it gzipped to the private R2 bucket `cinepulze-backups` under `d1/`. D1 cannot export the FTS5 search tables, so the file holds the data of the real tables only.
+- **Restore from a weekly export:**
+  1. Create an empty database (or empty the existing one) and apply the schema: `npx wrangler d1 migrations apply DB --remote --env production`.
+  2. Download and unzip the backup: `npx wrangler r2 object get cinepulze-backups/d1/<file>.sql.gz --file backup.sql.gz --remote` then `gunzip backup.sql.gz`.
+  3. Import the data: `npx wrangler d1 execute DB --remote --env production --file backup.sql`.
+  4. Rebuild search: signed in to `/admin`, run `fetch('/api/admin/reindex', { method: 'POST' }).then(r => r.json())` in the browser console. Expect `{ indexed: <number of published movies> }`.
 - **Images:** originals are kept in R2 (`*-orig.*`), so watermarked copies can be regenerated if the logo changes.
 
 ### Security hardening once the domain is live

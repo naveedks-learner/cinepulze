@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { utils, write } from 'xlsx';
 import { parseMovieWorkbook } from '../../src/lib/excel/parse';
 import { buildTemplate } from '../../src/lib/excel/template';
 import { MOVIE_HEADER, RATINGS_HEADER, VIDEOS_HEADER, makeWorkbook, validMovieSheets } from '../helpers/workbook';
@@ -39,6 +40,20 @@ describe('parseMovieWorkbook', () => {
       expect(r.ok, `value ${String(v)}`).toBe(true);
       if (r.ok) expect(r.parsed.input.releaseDate).toBe('2027-01-01');
     }
+  });
+
+  it('reads serial dates from 1904-date-system workbooks (older Mac Excel) without a 4-year shift', () => {
+    const sheets = validMovieSheets();
+    sheets.Movie = sheets.Movie!.map((row) => (row[0] === 'Release date' ? ['Release date', 46388 - 1462] : row));
+    sheets.Watch = [sheets.Watch![0]!, ['ott', 'Prime Video', 'https://www.primevideo.com/x', 46419 - 1462]];
+    const wb = utils.book_new();
+    for (const [name, rows] of Object.entries(sheets)) utils.book_append_sheet(wb, utils.aoa_to_sheet(rows), name);
+    wb.Workbook = { ...(wb.Workbook ?? {}), WBProps: { date1904: true } };
+    const r = parseMovieWorkbook(write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.parsed.input.releaseDate).toBe('2027-01-01');
+    expect(r.parsed.input.watchOptions?.[0]?.availableFrom).toBe('2027-02-01');
   });
 
   it('reports an unparseable date', () => {

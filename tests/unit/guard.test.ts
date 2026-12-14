@@ -24,6 +24,15 @@ describe('guardRequest', () => {
     expect((await run('https://cinepulze.example/ADMIN/')).res.status).toBe(403);
     expect((await run('https://cinepulze.example/admin%2F..')).res.status).toBe(403);
   });
+  it('blocks path-normalisation bypasses the router would resolve to admin', async () => {
+    for (const p of ['//admin', '/%2561dmin', '/%252561dmin', '//admin/movies/x', '/api//admin/template', '/./admin', '/x/../admin', '/%5Cadmin', '\\admin']) {
+      expect((await run(`https://cinepulze.example${p}`)).res.status, p).toBe(403);
+    }
+  });
+  it('blocks when the matched route is an admin route even if the URL looks public', async () => {
+    const res = await guardRequest(new Request('https://cinepulze.example/innocent'), testEnv(), ok, signer.jwks, '/admin/movies/[id]');
+    expect(res.status).toBe(403);
+  });
   it('allows admin with valid token and passes the user through', async () => {
     const t = await signer.sign({ email: 'karan@example.com' });
     const { res, seenUser } = await run('https://cinepulze.example/admin', { headers: { 'Cf-Access-Jwt-Assertion': t } });

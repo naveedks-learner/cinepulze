@@ -27,6 +27,27 @@ export function reindexMovie(db: D1Database, movie: Movie): D1PreparedStatement[
   return stmts;
 }
 
+/**
+ * Rebuilds both search indexes from the movies table: clears them, then re-adds every published,
+ * non-deleted movie. Used after a backup restore (D1 exports cannot include FTS5 virtual tables)
+ * or to repair a stale index. Returns the number of movies indexed.
+ */
+export async function rebuildSearchIndex(db: D1Database): Promise<number> {
+  await db.batch([db.prepare('DELETE FROM movies_fts'), db.prepare('DELETE FROM titles_trgm')]);
+  const { results } = await db
+    .prepare("SELECT id FROM movies WHERE status = 'published' AND deleted_at IS NULL")
+    .all<{ id: string }>();
+  const ids = results.map((r) => r.id);
+  let indexed = 0;
+  for (let i = 0; i < ids.length; i += 25) {
+    const movies = await getMoviesByIds(db, ids.slice(i, i + 25), { publishedOnly: true });
+    const stmts = movies.flatMap((m) => reindexMovie(db, m));
+    if (stmts.length) await db.batch(stmts);
+    indexed += movies.length;
+  }
+  return indexed;
+}
+
 /** Splits user input into safe search tokens: letters, combining marks (Indic scripts) and digits only. */
 export function searchTokens(q: string): string[] {
   return q

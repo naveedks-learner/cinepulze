@@ -62,11 +62,14 @@ function ymd(y: number, m: number, d: number): string | null {
   return date.toISOString().slice(0, 10);
 }
 
-/** Excel serial (1900 date system) or text (YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, "1 Jan 2027") → YYYY-MM-DD. */
-export function parseDateCell(v: Cell): string | null {
+/**
+ * Excel serial or text (YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, "1 Jan 2027") → YYYY-MM-DD.
+ * Serials count from 1899-12-30, or from 1904-01-01 when the workbook uses the 1904 date system.
+ */
+export function parseDateCell(v: Cell, date1904 = false): string | null {
   if (typeof v === 'number' && Number.isFinite(v)) {
-    if (v < 1 || v > 2958465) return null;
-    const ms = Date.UTC(1899, 11, 30) + Math.floor(v) * 86_400_000;
+    if (v < (date1904 ? 0 : 1) || v > 2958465) return null;
+    const ms = Date.UTC(1899, 11, 30) + (Math.floor(v) + (date1904 ? 1462 : 0)) * 86_400_000;
     return new Date(ms).toISOString().slice(0, 10);
   }
   const s = cellText(v);
@@ -112,7 +115,7 @@ function normaliseLabel(s: string): string {
   return s.replace(/\*/g, '').trim().toLowerCase();
 }
 
-function parseMovieSheet(ws: WorkSheet, issues: ParseIssue[]) {
+function parseMovieSheet(ws: WorkSheet, issues: ParseIssue[], date1904: boolean) {
   const byLabel = new Map<string, MovieFieldDef>(MOVIE_FIELDS.map((f) => [normaliseLabel(f.label), f]));
   const values: Partial<Record<keyof MovieInput, unknown>> = {};
   const present = new Set<keyof MovieInput>();
@@ -146,7 +149,7 @@ function parseMovieSheet(ws: WorkSheet, issues: ParseIssue[]) {
         break;
       }
       case 'date': {
-        const d = parseDateCell(v);
+        const d = parseDateCell(v, date1904);
         if (!d) {
           issues.push({ sheet: SHEETS.movie, row: rowNo, field: def.key, message: `${def.label}: could not read date "${cellText(v)}" (use YYYY-MM-DD or DD/MM/YYYY)` });
           return;
@@ -181,11 +184,11 @@ function optional<T>(v: T | null | undefined | ''): T | undefined {
   return v === null || v === undefined || v === '' ? undefined : v;
 }
 
-function parseRatings(ws: WorkSheet | undefined, issues: ParseIssue[]): RatingInput[] {
+function parseRatings(ws: WorkSheet | undefined, issues: ParseIssue[], date1904: boolean): RatingInput[] {
   const out: RatingInput[] = [];
   for (const { row, rowNo } of dataRows(ws, SHEETS.ratings, issues)) {
     const asOfRaw = row[5];
-    const asOf = isBlank(asOfRaw) ? undefined : parseDateCell(asOfRaw);
+    const asOf = isBlank(asOfRaw) ? undefined : parseDateCell(asOfRaw, date1904);
     if (asOf === null) {
       issues.push({ sheet: SHEETS.ratings, row: rowNo, field: 'asOfDate', message: `Could not read date "${cellText(asOfRaw)}"` });
       continue;
@@ -223,11 +226,11 @@ function normaliseKind(s: string): string {
   return k;
 }
 
-function parseWatch(ws: WorkSheet | undefined, issues: ParseIssue[]): WatchOptionInput[] {
+function parseWatch(ws: WorkSheet | undefined, issues: ParseIssue[], date1904: boolean): WatchOptionInput[] {
   const out: WatchOptionInput[] = [];
   for (const { row, rowNo } of dataRows(ws, SHEETS.watch, issues)) {
     const fromRaw = row[3];
-    const from = isBlank(fromRaw) ? undefined : parseDateCell(fromRaw);
+    const from = isBlank(fromRaw) ? undefined : parseDateCell(fromRaw, date1904);
     if (from === null) {
       issues.push({ sheet: SHEETS.watch, row: rowNo, field: 'availableFrom', message: `Could not read date "${cellText(fromRaw)}"` });
       continue;
@@ -269,10 +272,11 @@ export function parseMovieWorkbook(data: ArrayBuffer): ParseResult {
   }
 
   const issues: ParseIssue[] = [];
-  const { values, present } = parseMovieSheet(movieWs, issues);
-  const ratings = parseRatings(wb.Sheets[SHEETS.ratings], issues);
+  const date1904 = Boolean(wb.Workbook?.WBProps?.date1904);
+  const { values, present } = parseMovieSheet(movieWs, issues, date1904);
+  const ratings = parseRatings(wb.Sheets[SHEETS.ratings], issues, date1904);
   const videos = parseVideos(wb.Sheets[SHEETS.videos], issues);
-  const watchOptions = parseWatch(wb.Sheets[SHEETS.watch], issues);
+  const watchOptions = parseWatch(wb.Sheets[SHEETS.watch], issues, date1904);
 
   const sections = new Set<RowSection>();
   if (ratings.length) sections.add('ratings');

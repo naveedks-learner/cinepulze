@@ -4,6 +4,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { listMoviesAdmin } from '../../lib/db/movies';
 import { expiringSoon, liveWithTitles } from '../../lib/db/placements';
 
+// Defence in depth: the middleware already requires a user for admin routes.
+if (!Astro.locals.user) return new Response('Forbidden', { status: 403 });
+
 const now = new Date();
 const [movies, live, expiring] = await Promise.all([
   listMoviesAdmin(env.DB),

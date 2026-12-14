@@ -92,6 +92,17 @@ test('draft movie is 404 to the public', async ({ page }) => {
   await expect(page.getByText("We couldn't find that page")).toBeVisible();
 });
 
+test('admin pages cannot be reached anonymously through path-normalisation tricks', async () => {
+  const anon = await pwRequest.newContext({ extraHTTPHeaders: {} });
+  for (const p of ['/admin', '//admin', '/%2561dmin', '/%252561dmin', '//admin/movies/x', '/api//admin/template', '/x/../admin']) {
+    const res = await anon.get(`${BASE}${p}`, { maxRedirects: 0 });
+    const body = await res.text();
+    expect(body, p).not.toContain(DRAFT);
+    expect([403, 404], `${p} → ${res.status()}`).toContain(res.status());
+  }
+  await anon.dispose();
+});
+
 test('search and listing filters', async ({ page }) => {
   await page.goto(`/search?q=${encodeURIComponent(`E2E ${STAMP}`)}`);
   await expect(page.locator(`a.card[href="/movie/${slug}"]`)).toHaveCount(1);

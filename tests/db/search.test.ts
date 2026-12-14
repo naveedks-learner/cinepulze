@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createMovie, setStatus, updateMovie, toInput } from '../../src/lib/db/movies';
-import { searchMovies } from '../../src/lib/search';
+import { rebuildSearchIndex, searchMovies } from '../../src/lib/search';
 import { addImage, movieInput } from '../helpers/db';
 
 const ACTOR = 'karan@example.com';
@@ -66,5 +66,17 @@ describe('searchMovies', () => {
     expect(await found('   ')).toEqual([]);
     expect(await found('NEAR( AND OR * ^')).toEqual([]);
     expect(await found('x'.repeat(5000))).toEqual([]);
+  });
+});
+
+describe('rebuildSearchIndex', () => {
+  it('restores search after the index tables are emptied (e.g. after a backup restore)', async () => {
+    await env.DB.batch([env.DB.prepare('DELETE FROM movies_fts'), env.DB.prepare('DELETE FROM titles_trgm')]);
+    expect(await found('pushpa')).toEqual([]);
+    const n = await rebuildSearchIndex(env.DB);
+    expect(n).toBeGreaterThanOrEqual(3);
+    expect(await found('pushpa')).toContain(ids['పుష్ప']);
+    expect(await found('hubbal')).toContain(ids['Hubballi Hunters']);
+    expect(await found('secret draft')).not.toContain(ids.draft);
   });
 });

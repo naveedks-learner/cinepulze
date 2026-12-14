@@ -4,6 +4,9 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 import MovieEditor from '../../../admin-ui/MovieEditor';
 import { getMovieById, toInput } from '../../../lib/db/movies';
 
+// Defence in depth: the middleware already requires a user for admin routes.
+if (!Astro.locals.user) return new Response('Forbidden', { status: 403 });
+
 const movie = await getMovieById(env.DB, Astro.params.id ?? '');
 if (!movie) return new Response('Movie not found', { status: 404 });
 const imported = Astro.url.searchParams.get('imported') === '1';
