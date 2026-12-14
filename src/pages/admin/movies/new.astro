@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ImportWizard from '../../../admin-ui/ImportWizard';
+---
+<AdminLayout title="New movie" current="new">
+  <h1>New movie</h1>
+  <p class="muted">Upload the producer's details using the CinePulze Excel template. You'll add images, check missing fields and publish on the next screen.</p>
+  <ImportWizard client:load />
+</AdminLayout>

@@ -1,0 +1,33 @@
+---
+import '../styles/theme.css';
+import '../styles/admin.css';
+
+interface Props { title: string; current?: 'dashboard' | 'new' | 'settings' }
+const { title, current } = Astro.props;
+const user = Astro.locals.user;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <title>{title} · CinePulze Admin</title>
+  </head>
+  <body class="admin">
+    <header class="admin-header">
+      <a href="/admin" aria-label="CinePulze admin home"><img src="/logo.png" alt="CinePulze" width="120" height="32" /></a>
+      <nav aria-label="Admin">
+        <a href="/admin" aria-current={current === 'dashboard' ? 'page' : undefined}>Dashboard</a>
+        <a href="/admin/movies/new" aria-current={current === 'new' ? 'page' : undefined}>New movie</a>
+        <a href="/api/admin/template">Download Excel template</a>
+        <a href="/" target="_blank" rel="noopener">View site ↗</a>
+      </nav>
+      {user && <span class="admin-user">{user.email} · {user.role}</span>}
+    </header>
+    <main class="admin-main">
+      <slot />
+    </main>
+  </body>
+</html>

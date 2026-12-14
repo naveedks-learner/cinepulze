@@ -1,0 +1,14 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import MovieEditor from '../../../admin-ui/MovieEditor';
+import { getMovieById, toInput } from '../../../lib/db/movies';
+
+const movie = await getMovieById(env.DB, Astro.params.id ?? '');
+if (!movie) return new Response('Movie not found', { status: 404 });
+const imported = Astro.url.searchParams.get('imported') === '1';
+---
+<AdminLayout title={movie.title}>
+  <p><a href="/admin">← All movies</a></p>
+  <MovieEditor client:load movie={movie} input={toInput(movie)} imported={imported} />
+</AdminLayout>

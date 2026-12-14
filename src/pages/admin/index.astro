@@ -1,0 +1,65 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { listMoviesAdmin } from '../../lib/db/movies';
+import { expiringSoon, liveWithTitles } from '../../lib/db/placements';
+
+const now = new Date();
+const [movies, live, expiring] = await Promise.all([
+  listMoviesAdmin(env.DB),
+  liveWithTitles(env.DB, now),
+  expiringSoon(env.DB, now, 7),
+]);
+const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+const typeLabel = { promoted: 'Promoted', featured_hero: 'Featured in carousel' } as const;
+---
+<AdminLayout title="Dashboard" current="dashboard">
+  <div class="actions spread">
+    <h1>Movies</h1>
+    <div class="actions">
+      <a class="btn" href="/api/admin/template">Download Excel template</a>
+      <a class="btn primary" href="/admin/movies/new">+ New movie</a>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel" aria-labelledby="live-h">
+      <h2 id="live-h">Live placements ({live.length})</h2>
+      {live.length === 0 ? <p class="muted">No paid placements are live right now.</p> : (
+        <table class="list">
+          <thead><tr><th>Movie</th><th>Type</th><th>Ends (IST)</th></tr></thead>
+          <tbody>{live.map((p) => <tr><td><a href={`/admin/movies/${p.movieId}`}>{p.movieTitle}</a></td><td>{typeLabel[p.type]}</td><td>{fmt(p.endAt)}</td></tr>)}</tbody>
+        </table>
+      )}
+    </section>
+    <section class="panel" aria-labelledby="exp-h">
+      <h2 id="exp-h">Expiring within 7 days ({expiring.length})</h2>
+      {expiring.length === 0 ? <p class="muted">Nothing expiring this week.</p> : (
+        <table class="list">
+          <thead><tr><th>Movie</th><th>Type</th><th>Ends (IST)</th></tr></thead>
+          <tbody>{expiring.map((p) => <tr><td><a href={`/admin/movies/${p.movieId}`}>{p.movieTitle}</a></td><td>{typeLabel[p.type]}</td><td>{fmt(p.endAt)}</td></tr>)}</tbody>
+        </table>
+      )}
+    </section>
+  </div>
+
+  <section class="panel">
+    {movies.length === 0 ? (
+      <p>No movies yet. <a href="/admin/movies/new">Import your first movie from Excel</a>.</p>
+    ) : (
+      <table class="list">
+        <thead><tr><th>Title</th><th>Status</th><th>Last updated (IST)</th><th></th></tr></thead>
+        <tbody>
+          {movies.map((m) => (
+            <tr>
+              <td><a href={`/admin/movies/${m.id}`}>{m.title}</a></td>
+              <td><span class={`badge ${m.status}`}>{m.status}</span></td>
+              <td>{fmt(m.updatedAt)}</td>
+              <td>{m.status === 'published' && <a href={`/movie/${m.slug}`} target="_blank" rel="noopener">View ↗</a>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </section>
+</AdminLayout>
